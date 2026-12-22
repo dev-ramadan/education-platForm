@@ -9,7 +9,7 @@ export default function Home() {
 
       {/* Hero Section */}
       <div className="relative z-10 pt-32 pb-16 px-4 text-center max-w-5xl mx-auto animate-slide-up">
-        <h1 className="text-[2rem] sm:text-5xl md:text-6xl lg:text-7xl font-black text-slate-800 mb-6 leading-snug sm:leading-tight [overflow-wrap:anywhere] [text-wrap:balance]">
+        <h1 className="text-[2rem] sm:text-5xl md:text-6xl lg:text-7xl font-black text-slate-800 mb-6 leading-[1.5] sm:leading-[1.3] [overflow-wrap:anywhere] [text-wrap:balance] py-1">
           ارتقِ بمهاراتك مع{" "}
           <span className="text-gradient">منصة تعليمية متكاملة</span>
         </h1>
