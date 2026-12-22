@@ -12,5 +12,5 @@ import { resMsg } from "../utils/globaleMessage.js";
 // };
 export const add = async (req, res) => {
     const option = await addOptions(req);
-    resMsg(res, 200, "تم الاضافة بنجاح", option);
+    resMsg(res, 201, "تم إضافة الاختيارات بنجاح", option);
 };

@@ -1,29 +1,30 @@
 import Option from "../db/models/Option.js";
 import Question from "../db/models/Question.js";
+import Quiz from "../db/models/Quiz.js";
+import { httpError } from "../utils/errorHandeler.js";
+import { assertCourseOwner } from "../utils/ownership.js";
 
-
-// get all question
+// ✅ أسئلة الامتحان مع اختياراتها (من غير تحديد الإجابة الصحيحة)
 export const getQuestions = async (data) => {
-    const { quizId } = data.params;
-    const question = await Question.findAll({ where: { quizId }, include: [{ model: Option, attributes: ["id", "option"] }] });
-    return question;
+  const { quizId } = data.params;
+
+  return await Question.findAll({
+    where: { quizId },
+    attributes: ["id", "question", "quizId"],
+    include: [{ model: Option, attributes: ["id", "option"] }],
+  });
 };
 
-
-// add question
+// ✅ إضافة سؤال — لازم تكون صاحب كورس الامتحان
 export const addQuestion = async (data) => {
-    const { role, id } = data.user;
+  const { question, quizId } = data.body;
 
-    if (role !== "instructor" && role !== "admin") {
-        throw Error("غير مسموح يجب الحصول علي صلاحيات المعلم أو الإدارة", { cause: 403 });
-    }
+  const quiz = await Quiz.findByPk(quizId);
+  if (!quiz) {
+    throw httpError(404, "الامتحان غير موجود");
+  }
 
-    const question = await Question.create({
-        question: data.body.question,
-        quizId: data.body.quizId,
-        instructorId: id
-    });
+  await assertCourseOwner(quiz.courseId, data.user);
 
-    return question;
+  return await Question.create({ question, quizId });
 };
-

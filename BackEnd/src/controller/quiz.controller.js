@@ -12,5 +12,5 @@ export const getSingel = async (req, res) => {
 };
 export const add = async (req, res) => {
     const quiz = await addQuiz(req);
-    resMsg(res, 200, "تم الاضافة بنجاح", quiz);
+    resMsg(res, 201, "تم إضافة الامتحان بنجاح", quiz);
 };

@@ -12,5 +12,5 @@ export const getAll = async (req, res) => {
 // };
 export const add = async (req, res) => {
     const question = await addQuestion(req);
-    resMsg(res, 200, "تم الاضافة بنجاح", question);
+    resMsg(res, 201, "تم إضافة السؤال بنجاح", question);
 };

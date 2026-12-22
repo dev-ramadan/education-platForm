@@ -1,29 +1,27 @@
-import { addLesson, getLessonById, getLessonsByCourse, updateLesson, deleteLesson } from "../services/lesson.js";
+import {
+  addLesson,
+  getLessonsByCourse,
+  updateLesson,
+  deleteLesson,
+} from "../services/lesson.js";
 import { resMsg } from "../utils/globaleMessage.js";
 
 export const getAll = async (req, res) => {
-    const lesson = await getLessonsByCourse(req);
-    resMsg(res, 200, "تم جلب الدروس بنجاح", lesson);
-}
+  const lessons = await getLessonsByCourse(req);
+  resMsg(res, 200, "تم جلب الدروس بنجاح", lessons);
+};
 
-
-export const getSingel = async (req, res) => {
-    const lesson = await getLessonById(req);
-    resMsg(res, 200, "تم جلب الدرس بنجاح", lesson);
-}
 export const add = async (req, res) => {
-    const lesson = await addLesson(req);
-    resMsg(res, 200, "تم الاضافة بنجاح", lesson);
-}
+  const lesson = await addLesson(req);
+  resMsg(res, 201, "تم إضافة الدرس بنجاح", lesson);
+};
 
 export const update = async (req, res) => {
-    const lesson = await updateLesson(req);
-    resMsg(res, 200, "تم التعديل بنجاح", lesson);
-
-}
+  const lesson = await updateLesson(req);
+  resMsg(res, 200, "تم تعديل الدرس بنجاح", lesson);
+};
 
 export const deleteLessonHandler = async (req, res) => {
-    await deleteLesson(req);
-    resMsg(res, 200, "تم الحذف بنجاح");
-
-}
+  await deleteLesson(req);
+  resMsg(res, 200, "تم حذف الدرس بنجاح");
+};

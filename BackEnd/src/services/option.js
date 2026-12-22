@@ -1,24 +1,35 @@
 import Option from "../db/models/Option.js";
+import Question from "../db/models/Question.js";
+import Quiz from "../db/models/Quiz.js";
+import { httpError } from "../utils/errorHandeler.js";
+import { assertCourseOwner } from "../utils/ownership.js";
 
-
-// add Option
+// ✅ إضافة اختيارات لسؤال — لازم تكون صاحب كورس الامتحان
 export const addOptions = async (data) => {
-    const { role } = data.user;
+  const { questionId, options } = data.body;
 
-    if (role !== "instructor" && role !== "admin") {
-        throw Error("غير مسموح", { cause: 403 });
-    }
+  if (!Array.isArray(options) || options.length < 2) {
+    throw httpError(400, "لازم اختيارين على الأقل");
+  }
 
-    const { questionId, options } = data.body;
+  const correctCount = options.filter((item) => item.correct_answer === true).length;
+  if (correctCount !== 1) {
+    throw httpError(400, "لازم تحدد إجابة صحيحة واحدة لكل سؤال");
+  }
 
-    const newOptions = options.map(item => ({
-        option: item.option,
-        correct_answer: item.correct_answer,
-        questionId
-    }));
+  const question = await Question.findByPk(questionId);
+  if (!question) {
+    throw httpError(404, "السؤال غير موجود");
+  }
 
-    const result = await Option.bulkCreate(newOptions);
+  const quiz = await Quiz.findByPk(question.quizId);
+  await assertCourseOwner(quiz.courseId, data.user);
 
-    return result;
+  const newOptions = options.map((item) => ({
+    option: item.option,
+    correct_answer: item.correct_answer === true,
+    questionId,
+  }));
+
+  return await Option.bulkCreate(newOptions);
 };
-

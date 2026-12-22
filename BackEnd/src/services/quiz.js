@@ -1,45 +1,52 @@
-import Question from "../db/models/Question.js";
 import Quiz from "../db/models/Quiz.js";
+import Question from "../db/models/Question.js";
+import Course from "../db/models/Course.js";
+import { httpError } from "../utils/errorHandeler.js";
+import { assertCourseOwner } from "../utils/ownership.js";
 
-
-// get all qizes
+// ✅ امتحانات الكورس (بيانات عامة)
 export const getQuiz = async (data) => {
-    const { courseId } = data.params;
-    const quiz = await Quiz.findAll({ where: { courseId } });
-    return quiz;
+  const { courseId } = data.params;
+
+  const course = await Course.findByPk(courseId);
+  if (!course) {
+    throw httpError(404, "الكورس غير موجود");
+  }
+
+  return await Quiz.findAll({
+    where: { courseId },
+    attributes: ["id", "title", "description", "duration", "courseId"],
+  });
 };
 
-// get single quize
+// ✅ امتحان واحد مع أسئلته (من غير الإجابات الصحيحة)
 export const getSingleQuiz = async (data) => {
-    const { id } = data.params;
-    const quiz = await Quiz.findOne({
-        where: { id },
-        include: [{ model: Question }]
-    });
+  const { id } = data.params;
 
-    if (!quiz) {
-        throw Error("غير موجود", { cause: 404 });
-    }
+  const quiz = await Quiz.findByPk(id, {
+    attributes: ["id", "title", "description", "duration", "courseId"],
+    include: [{ model: Question, attributes: ["id", "question"] }],
+  });
 
-    return quiz;
+  if (!quiz) {
+    throw httpError(404, "الامتحان غير موجود");
+  }
+
+  return quiz;
 };
 
-// add quiz
+// ✅ إضافة امتحان — لازم تكون صاحب الكورس
 export const addQuiz = async (data) => {
-    const { role, id } = data.user;
+  const { title, description, courseId, time } = data.body;
 
-    if (role !== "instructor" && role !== "admin") {
-        throw Error("غير مسموح يجب الحصول علي صلاحيات المعلم", { cause: 403 });
-    }
+  await assertCourseOwner(courseId, data.user);
 
-    const quiz = await Quiz.create({
-        title: data.body.title,
-        description: data.body.description || "",
-        courseId: data.body.courseId,
-        duration: data.body.time,
-        instructorId: id
-    });
+  const quiz = await Quiz.create({
+    title,
+    description: description || "",
+    courseId,
+    duration: time,
+  });
 
-    return quiz;
+  return quiz;
 };
-
