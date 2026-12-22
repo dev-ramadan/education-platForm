@@ -1,6 +1,8 @@
 import Course from "./Course.js";
 import Enrollment from "./Enrollment.js";
 import Lesson from "./Lesson.js";
+import Notification from "./Notification.js";
+import PushSubscription from "./PushSubscription.js";
 import Option from "./Option.js";
 import Payment from "./Payment.js";
 import Question from "./Question.js";
@@ -48,3 +50,11 @@ Result.belongsTo(Quiz, { foreignKey: "quizId" });
 // 💳 9. Payment ↔ Enrollment
 Payment.hasOne(Enrollment, { foreignKey: "paymentId" });
 Enrollment.belongsTo(Payment, { foreignKey: "paymentId" });
+
+// 🔔 10. User ↔ Notification
+User.hasMany(Notification, { foreignKey: "userId" });
+Notification.belongsTo(User, { foreignKey: "userId" });
+
+// 🔔 11. User ↔ PushSubscription
+User.hasMany(PushSubscription, { foreignKey: "userId" });
+PushSubscription.belongsTo(User, { foreignKey: "userId" });

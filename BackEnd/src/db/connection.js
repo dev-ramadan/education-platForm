@@ -31,12 +31,15 @@ export const connectionDB = async () => {
 // ✅ إنشاء الجداول — في التطوير بس
 // في الإنتاج بنستخدم migrations، مش sync({ alter: true })
 export const syncModels = async () => {
-  if (process.env.NODE_ENV === "production" && process.env.DB_SYNC !== "true") {
-    console.log("ℹ️ sync skipped (production)");
-    return;
-  }
-
   try {
+    if (process.env.NODE_ENV === "production" && process.env.DB_SYNC !== "true") {
+      // في الإنتاج بنعمل الجداول الناقصة بس (create if not exists).
+      // تعديل جدول موجود بيبقى بـ migration، مش alter على كل تشغيل.
+      await sequelize.sync();
+      console.log("Models synced (create missing only) ✅");
+      return;
+    }
+
     await sequelize.sync({ alter: true });
     console.log("Models synced ✅");
   } catch (error) {

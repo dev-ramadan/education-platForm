@@ -1,4 +1,5 @@
 import { useNavigate, Link } from "react-router-dom";
+import NotificationBell from "../common/NotificationBell";
 
 export default function Topbar({ onMenuToggle }) {
   const navigate = useNavigate();
@@ -25,7 +26,8 @@ export default function Topbar({ onMenuToggle }) {
         <h2 className="text-xl font-black text-slate-800 hidden sm:block">لوحة التحكم</h2>
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3">
+        <NotificationBell />
         <Link
           to="/"
           className="hidden sm:inline text-sm font-bold text-slate-500 hover:text-blue-600 transition-colors"

@@ -4,6 +4,10 @@ import Lesson from "../db/models/Lesson.js";
 import User from "../db/models/User.js";
 import { httpError } from "../utils/errorHandeler.js";
 import { formatPhone, sendWhatsApp } from "../utils/whatsapp.js";
+import {
+  notifyStaffAboutEnrollment,
+  notifyStudentAboutEnrollment,
+} from "./notification.js";
 
 // 🧑‍🎓 1. الطالب يطلب اشتراك
 export const requestEnrollment = async (data) => {
@@ -31,6 +35,18 @@ export const requestEnrollment = async (data) => {
     phone: cleanPhone,
     status: "pending",
   });
+
+  // إشعار للأدمن ومعلم الكورس جوه المنصة (فشل الإشعار مش بيفشل الطلب)
+  try {
+    const student = await User.findByPk(id, { attributes: ["id", "name"] });
+    await notifyStaffAboutEnrollment({
+      course,
+      studentName: student?.name || "طالب",
+      enrollmentId: enrollment.id,
+    });
+  } catch (error) {
+    console.error("Notification error (enrollment request):", error.message);
+  }
 
   await sendWhatsApp(
     cleanPhone,
@@ -83,6 +99,16 @@ export const approveEnrollment = async (data) => {
   enrollment.status = "active";
   await enrollment.save();
 
+  try {
+    await notifyStudentAboutEnrollment({
+      enrollment,
+      course: enrollment.Course,
+      status: "active",
+    });
+  } catch (error) {
+    console.error("Notification error (approve):", error.message);
+  }
+
   await sendWhatsApp(
     enrollment.phone,
     `🎉 تم قبول طلبك في كورس ${enrollment.Course?.title || ""}`
@@ -109,6 +135,16 @@ export const rejectEnrollment = async (data) => {
 
   enrollment.status = "rejected";
   await enrollment.save();
+
+  try {
+    await notifyStudentAboutEnrollment({
+      enrollment,
+      course: enrollment.Course,
+      status: "rejected",
+    });
+  } catch (error) {
+    console.error("Notification error (reject):", error.message);
+  }
 
   await sendWhatsApp(
     enrollment.phone,

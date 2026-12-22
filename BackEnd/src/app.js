@@ -10,6 +10,8 @@ import { quizRouter } from "./routes/quiz.js";
 import { userRouter } from "./routes/user.js";
 import { resultRouter } from "./routes/result.js";
 import { dashboardRouter } from "./routes/dashboard.js";
+import { notificationRouter } from "./routes/notification.js";
+import { pushRouter } from "./routes/push.js";
 
 import { errorHandel, notFound } from "./utils/errorHandeler.js";
 
@@ -28,6 +30,8 @@ const bootstrap = (app, express) => {
   app.use("/api", enrollmentRouter);
   app.use("/api", resultRouter);
   app.use("/api", dashboardRouter);
+  app.use("/api", notificationRouter);
+  app.use("/api", pushRouter);
 
   // 404 لأي مسار غير موجود
   app.use(notFound);
