@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import NotificationBell from "../common/NotificationBell";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -52,6 +53,7 @@ export default function Navbar() {
 
             {isLoggedIn ? (
               <div className="flex items-center gap-2">
+                <NotificationBell />
                 {isStaff && (
                   <Link
                     to="/dashboard"
@@ -91,7 +93,8 @@ export default function Navbar() {
           </div>
 
           {/* Mobile Button */}
-          <div className="md:hidden">
+          <div className="md:hidden flex items-center gap-1">
+            {isLoggedIn && <NotificationBell />}
             <button onClick={() => setOpen(!open)} className="text-slate-600 focus:outline-none" title="القائمة">
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {open ? (
