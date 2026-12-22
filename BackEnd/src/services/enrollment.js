@@ -1,174 +1,184 @@
 import Course from "../db/models/Course.js";
 import Enrollment from "../db/models/Enrollment.js";
+import Lesson from "../db/models/Lesson.js";
 import User from "../db/models/User.js";
+import { httpError } from "../utils/errorHandeler.js";
 import { formatPhone, sendWhatsApp } from "../utils/whatsapp.js";
 
-
-// 🧑‍🎓 1. الطالب يطلب Enrollment
+// 🧑‍🎓 1. الطالب يطلب اشتراك
 export const requestEnrollment = async (data) => {
-    const { id } = data.user;
-    const { courseId, phone } = data.body;
+  const { id } = data.user;
+  const { courseId, phone } = data.body;
 
-    const cleanPhone = formatPhone(phone);
+  const cleanPhone = formatPhone(phone);
 
-    const course = await Course.findByPk(courseId);
-    if (!course) throw Error("المادة غير موجودة");
+  const course = await Course.findByPk(courseId);
+  if (!course) {
+    throw httpError(404, "الكورس غير موجود");
+  }
 
-    const exist = await Enrollment.findOne({
-        where: { userId: id, courseId }
-    });
+  const existing = await Enrollment.findOne({
+    where: { userId: id, courseId },
+  });
 
-    if (exist) throw Error("تم إرسال طلب مسبقًا");
+  if (existing) {
+    throw httpError(409, "تم إرسال طلب مسبقًا لهذا الكورس");
+  }
 
-    const enrollment = await Enrollment.create({
-        userId: id,
-        courseId,
-        phone: cleanPhone,
-        status: "pending"
-    });
+  const enrollment = await Enrollment.create({
+    userId: id,
+    courseId,
+    phone: cleanPhone,
+    status: "pending",
+  });
 
-    // 📩 رسالة للطالب
-    await sendWhatsApp(
-        cleanPhone,
-        `📩 تم استلام طلب الاشتراك في ${course.title}\nوجاري المراجعة`
-    );
+  await sendWhatsApp(
+    cleanPhone,
+    `📩 تم استلام طلب الاشتراك في ${course.title}\nوجاري المراجعة`
+  );
 
-    // 🚀 رسالة للأدمن
-    await sendWhatsApp(
-        process.env.ADMIN_PHONE,
-        `🚀 طلب اشتراك جديد\n📚 ${course.title}\n📱 +${cleanPhone}`
-    );
+  await sendWhatsApp(
+    process.env.ADMIN_PHONE,
+    `🚀 طلب اشتراك جديد\n📚 ${course.title}\n📱 +${cleanPhone}`
+  );
 
-    return enrollment;
+  return enrollment;
 };
 
-
-// 🧑‍💼 2. الأدمن يشوف الطلبات
+// 🧑‍💼 2. كل الطلبات (أدمن) — مع فلترة بالحالة لو موجودة
 export const getPendingEnrollments = async (data) => {
-    const { role } = data.user;
+  const { status } = data.query;
 
-    if (role !== "admin") {
-        throw Error("غير مسموح");
-    }
+  const where = {};
+  if (status && ["pending", "active", "rejected"].includes(status)) {
+    where.status = status;
+  }
 
-    return await Enrollment.findAll({
-        include: [
-            { model: User, attributes: { exclude: ["id", "password", "role"] } },
-            { model: Course, attributes: ["title", "price"] }
-        ]
-    });
+  return await Enrollment.findAll({
+    where,
+    include: [
+      { model: User, attributes: ["id", "name", "email"] },
+      { model: Course, attributes: ["id", "title", "price"] },
+    ],
+    order: [["createdAt", "DESC"]],
+  });
 };
-
 
 // ✅ 3. قبول الطلب
 export const approveEnrollment = async (data) => {
-    const { role } = data.user;
+  const { enrollmentId } = data.params;
 
-    if (role !== "admin") {
-        throw Error("غير مسموح");
-    }
+  const enrollment = await Enrollment.findByPk(enrollmentId, {
+    include: [Course],
+  });
 
-    const { enrollmentId } = data.params;
+  if (!enrollment) {
+    throw httpError(404, "الطلب غير موجود");
+  }
 
-    const enrollment = await Enrollment.findByPk(enrollmentId, {
-        include: [Course]
-    });
+  if (enrollment.status === "active") {
+    throw httpError(400, "الطلب مقبول بالفعل");
+  }
 
-    if (!enrollment) throw Error("غير موجود");
+  enrollment.status = "active";
+  await enrollment.save();
 
-    enrollment.status = "active";
-    await enrollment.save();
+  await sendWhatsApp(
+    enrollment.phone,
+    `🎉 تم قبول طلبك في كورس ${enrollment.Course?.title || ""}`
+  );
 
-    // 🎉 رسالة للطالب
-    await sendWhatsApp(
-        enrollment.phone,
-        `🎉 تم قبول طلبك في كورس ${enrollment.Course.title}`
-    );
-
-    return enrollment;
+  return enrollment;
 };
-
 
 // ❌ 4. رفض الطلب
 export const rejectEnrollment = async (data) => {
-    const { role } = data.user;
+  const { enrollmentId } = data.params;
 
-    if (role !== "admin") {
-        throw Error("غير مسموح");
-    }
+  const enrollment = await Enrollment.findByPk(enrollmentId, {
+    include: [Course],
+  });
 
-    const { enrollmentId } = data.params;
+  if (!enrollment) {
+    throw httpError(404, "الطلب غير موجود");
+  }
 
-    const enrollment = await Enrollment.findByPk(enrollmentId, {
-        include: [Course]
-    });
+  if (enrollment.status === "rejected") {
+    throw httpError(400, "الطلب مرفوض بالفعل");
+  }
 
-    if (!enrollment) throw Error("غير موجود");
+  enrollment.status = "rejected";
+  await enrollment.save();
 
-    enrollment.status = "rejected";
-    await enrollment.save();
+  await sendWhatsApp(
+    enrollment.phone,
+    `❌ تم رفض طلبك في كورس ${enrollment.Course?.title || ""}`
+  );
 
-    // ❌ رسالة للطالب
-    await sendWhatsApp(
-        enrollment.phone,
-        `❌ تم رفض طلبك في كورس ${enrollment.Course.title}`
-    );
-
-    return enrollment;
+  return enrollment;
 };
 
-
-// 🎓 باقي الفانكشنز زي ما هي (بدون تغيير)
+// 🎓 كورسات الطالب في كورس معين
 export const getMyCourses = async (data) => {
-    const { id } = data.user;
-    const { courseId } = data.params;
+  const { id } = data.user;
+  const { courseId } = data.params;
 
-    return await Enrollment.findAll({
-        where: {
-            userId: id,
-            courseId,
-            status: "active"
-        },
-        include: [Course]
-    });
+  return await Enrollment.findAll({
+    where: {
+      userId: id,
+      courseId,
+      status: "active",
+    },
+    include: [{ model: Course, attributes: ["id", "title", "price"] }],
+  });
 };
 
+// 📊 حالة كل كورسات الطالب
 export const getStudentCoursesStatus = async (data) => {
-    const { id } = data.user;
+  const { id } = data.user;
 
-    const enrollments = await Enrollment.findAll({
-        where: { userId: id },
-        include: [{ model: Course }]
-    });
+  const enrollments = await Enrollment.findAll({
+    where: { userId: id },
+    include: [{ model: Course, attributes: ["id", "title"] }],
+  });
 
-    return enrollments.map(enroll => ({
-        courseId: enroll.courseId,
-        courseTitle: enroll.Course?.title,
-        status: enroll.status
-    }));
+  return enrollments.map((enroll) => ({
+    courseId: enroll.courseId,
+    courseTitle: enroll.Course?.title,
+    status: enroll.status,
+  }));
 };
 
+// 📈 تحديث التقدم
 export const updateProgress = async (data) => {
-    const { id } = data.user;
-    const { courseId, lessonId } = data.body;
+  const { id } = data.user;
+  const { courseId, lessonId } = data.body;
 
-    const enrollment = await Enrollment.findOne({
-        where: {
-            userId: id,
-            courseId,
-            status: "active"
-        }
-    });
+  const enrollment = await Enrollment.findOne({
+    where: {
+      userId: id,
+      courseId,
+      status: "active",
+    },
+  });
 
-    if (!enrollment) throw Error("غير مسجل في هذا الكورس");
+  if (!enrollment) {
+    throw httpError(403, "أنت غير مشترك في هذا الكورس");
+  }
 
-    let completed = enrollment.completedLessons || [];
-    if (!Array.isArray(completed)) completed = [];
+  // الدرس لازم يكون تابع للكورس فعلاً
+  const lesson = await Lesson.findOne({ where: { id: lessonId, courseId } });
+  if (!lesson) {
+    throw httpError(404, "الدرس غير موجود في هذا الكورس");
+  }
 
-    if (!completed.includes(lessonId)) {
-        enrollment.completedLessons = [...completed, lessonId];
-        await enrollment.save();
-    }
+  let completed = enrollment.completedLessons || [];
+  if (!Array.isArray(completed)) completed = [];
 
-    return enrollment;
+  if (!completed.includes(Number(lessonId))) {
+    enrollment.completedLessons = [...completed, Number(lessonId)];
+    await enrollment.save();
+  }
+
+  return enrollment;
 };

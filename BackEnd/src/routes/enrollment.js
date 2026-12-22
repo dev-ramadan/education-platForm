@@ -1,48 +1,57 @@
 import { Router } from "express";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { approve, getPending, myCourses, reject, request, progress, myStatus } from "../controller/enrollment.controller.js";
-import { auth } from "../middleware/auth.js";
+import { auth, authorize } from "../middleware/auth.js";
+import { validate } from "../utils/validate.js";
+import {
+  approve,
+  getPending,
+  myCourses,
+  reject,
+  request,
+  progress,
+  myStatus,
+} from "../controller/enrollment.controller.js";
 
 export const enrollmentRouter = Router();
+
 // 🧑‍🎓 الطالب يطلب اشتراك
 enrollmentRouter.post(
-    "/enrollment",
-    auth,
-    asyncHandler(request)
+  "/enrollment",
+  auth,
+  validate({
+    courseId: { required: true, type: "integer", label: "الكورس" },
+    phone: { required: true, type: "string", min: 10, max: 16, label: "رقم الهاتف" },
+  }),
+  asyncHandler(request)
 );
-// 🧑‍💼 المدير يشوف الطلبات
-enrollmentRouter.get(
-    "/enrollment/pending",
-    auth,
-    asyncHandler(getPending)
-);
-// ✅ قبول الطلب
+
+// 🧑‍💼 الأدمن بس
+enrollmentRouter.get("/enrollment/pending", auth, authorize("admin"), asyncHandler(getPending));
+
 enrollmentRouter.put(
-    "/enrollment/approve/:enrollmentId",
-    auth,
-    asyncHandler(approve)
+  "/enrollment/approve/:enrollmentId",
+  auth,
+  authorize("admin"),
+  asyncHandler(approve)
 );
-// ❌ رفض الطلب
+
 enrollmentRouter.put(
-    "/enrollment/reject/:enrollmentId",
-    auth,
-    asyncHandler(reject)
+  "/enrollment/reject/:enrollmentId",
+  auth,
+  authorize("admin"),
+  asyncHandler(reject)
 );
-// 🎓 كورسات الطالب
-enrollmentRouter.get(
-    "/enrollment/my-courses/:courseId",
-    auth,
-    asyncHandler(myCourses)
-);
-// 📊 حالة كورسات الطالب
-enrollmentRouter.get(
-    "/enrollment/status",
-    auth,
-    asyncHandler(myStatus)
-);
-// 📈 تحديث التقدم
+
+// 🎓 الطالب
+enrollmentRouter.get("/enrollment/my-courses/:courseId", auth, asyncHandler(myCourses));
+enrollmentRouter.get("/enrollment/status", auth, asyncHandler(myStatus));
+
 enrollmentRouter.put(
-    "/enrollment/progress",
-    auth,
-    asyncHandler(progress)
+  "/enrollment/progress",
+  auth,
+  validate({
+    courseId: { required: true, type: "integer", label: "الكورس" },
+    lessonId: { required: true, type: "integer", label: "الدرس" },
+  }),
+  asyncHandler(progress)
 );
