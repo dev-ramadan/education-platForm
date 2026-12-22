@@ -2,16 +2,17 @@ import { Link, useLocation } from "react-router-dom";
 
 export default function Sidebar({ isOpen, onClose }) {
   const location = useLocation();
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const links = [
     { name: "الرئيسية", path: "/dashboard" },
     { name: "التحليلات والإحصائيات", path: "/dashboard/analytics" },
     { name: "إدارة الكورسات", path: "/dashboard/addCourse" },
-    { name: "الطلاب", path: "/dashboard/students" },
     { name: "نتائج الطلاب", path: "/dashboard/results" },
-    { name: "الطلبات", path: "/dashboard/orders" },
     { name: "الامتحانات", path: "/dashboard/addQuiz" },
-  ];
+    { name: "الطلاب", path: "/dashboard/students", adminOnly: true },
+    { name: "الطلبات", path: "/dashboard/orders", adminOnly: true },
+  ].filter((link) => !link.adminOnly || user.role === "admin");
 
   const activeClass = "bg-blue-50 text-blue-600 font-bold border-r-4 border-blue-600";
   const inactiveClass = "text-slate-600 hover:bg-slate-50 hover:text-slate-900";

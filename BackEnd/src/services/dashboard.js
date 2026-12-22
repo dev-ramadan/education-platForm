@@ -5,17 +5,24 @@ import Quiz from "../db/models/Quiz.js";
 import Result from "../db/models/Result.js";
 import { sequelize } from "../db/connection.js";
 
-export const getDashboardStats = async (data) => {
-    const { role } = data.user;
-    if (role !== "admin" && role !== "instructor") {
-        throw Error("غير مسموح للحصول على الإحصائيات", { cause: 403 });
-    }
-
+export const getDashboardStats = async () => {
     // 1. Counts
     const totalStudents = await User.count({ where: { role: "student" } });
     const totalCourses = await Course.count();
     const totalEnrollments = await Enrollment.count();
     const totalQuizzes = await Quiz.count();
+    const pendingEnrollments = await Enrollment.count({ where: { status: "pending" } });
+
+    // الإيرادات = مجموع أسعار الكورسات اللي ليها اشتراك نشط
+    const activeEnrollments = await Enrollment.findAll({
+        where: { status: "active" },
+        include: [{ model: Course, attributes: ["price"] }]
+    });
+
+    const revenue = activeEnrollments.reduce(
+        (total, enrollment) => total + Number(enrollment.Course?.price || 0),
+        0
+    );
 
     // 2. Most subscribed courses (Top 10)
     const rawCourseStats = await Enrollment.findAll({
@@ -79,7 +86,9 @@ export const getDashboardStats = async (data) => {
             students: totalStudents,
             courses: totalCourses,
             enrollments: totalEnrollments,
-            quizzes: totalQuizzes
+            quizzes: totalQuizzes,
+            pending: pendingEnrollments,
+            revenue
         },
         courseStats,
         topResults,

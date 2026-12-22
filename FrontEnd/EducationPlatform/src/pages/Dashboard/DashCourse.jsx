@@ -8,7 +8,7 @@ import Modal from "../../components/common/Modal";
 import { toast } from "react-hot-toast";
 
 export default function DashCourse() {
-  const { courses, loading, addCourse } = useCourses();
+  const { courses, loading, addCourse, fetchCourses } = useCourses();
   const { token } = useAuth();
 
   const [form, setForm] = useState({ title: "", description: "", price: "" });
@@ -34,9 +34,7 @@ export default function DashCourse() {
     try {
       await deleteCourse(courseId, token);
       toast.success("تم حذف الكورس بنجاح");
-      setTimeout(() => {
-        window.location.reload();
-      }, 1500);
+      await fetchCourses();
     } catch (err) {
       toast.error(err.message || "فشل الحذف");
     }

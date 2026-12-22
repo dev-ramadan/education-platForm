@@ -42,7 +42,7 @@ const statCards = [
 ];
 
 export default function DashHome() {
-  const { stats, loading } = useDashStats();
+  const { stats, loading, error } = useDashStats();
 
   return (
     <div className="p-6 bg-slate-50 min-h-screen" dir="rtl">
@@ -50,6 +50,10 @@ export default function DashHome() {
 
       {loading ? (
         <LoadingSpinner />
+      ) : error ? (
+        <div className="bg-red-50 text-red-600 p-4 rounded-xl text-center font-bold border border-red-200">
+          {error}
+        </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {statCards.map((card) => {

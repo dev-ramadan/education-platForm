@@ -1,11 +1,17 @@
-import { BASE_URL } from "./config";
+import { apiFetch } from "./config";
 
-
+// كل المستخدمين (أدمن فقط)
 export const fetchAllUsers = async (token) => {
-  const res = await fetch(`${BASE_URL}/auth/users`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message);
+  const data = await apiFetch("/auth/users", { token });
   return data.data || [];
+};
+
+export const loginRequest = async ({ email, password }) => {
+  const data = await apiFetch("/auth/login", { method: "POST", body: { email, password } });
+  return data.data;
+};
+
+export const registerRequest = async ({ name, email, password }) => {
+  const data = await apiFetch("/auth/create", { method: "POST", body: { name, email, password } });
+  return data.data;
 };

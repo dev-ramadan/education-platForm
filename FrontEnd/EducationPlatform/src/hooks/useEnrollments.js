@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { fetchAllEnrollments, approveEnrollment, rejectEnrollment } from "../api/enrollment.api";
 import { useAuth } from "./useAuth";
 import { toast } from "react-hot-toast";
@@ -12,17 +12,17 @@ export default function useEnrollments() {
   const [error, setError] = useState("");
   const { token } = useAuth();
 
-  const load = async () => {
+  const load = useCallback(async () => {
     try {
-      setLoading(true);
       const data = await fetchAllEnrollments(token);
       setEnrollments(data);
+      setError("");
     } catch (err) {
       setError(err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, [token]);
 
   const approve = async (id) => {
     try {
@@ -37,7 +37,7 @@ export default function useEnrollments() {
   };
 
   const reject = async (id) => {
-    if (!confirm("هل أنت متأكد من رفض هذا الطلب؟")) return;
+    if (!window.confirm("هل أنت متأكد من رفض هذا الطلب؟")) return;
     try {
       await rejectEnrollment(id, token);
       setEnrollments((prev) =>
@@ -51,7 +51,7 @@ export default function useEnrollments() {
 
   useEffect(() => {
     load();
-  }, []);
+  }, [load]);
 
   return { enrollments, loading, error, approve, reject };
 }

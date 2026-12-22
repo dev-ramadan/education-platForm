@@ -1,51 +1,26 @@
-import { BASE_URL } from "./config";
-
+import { apiFetch } from "./config";
 
 export const createQuiz = async (quizData, token) => {
-  const res = await fetch(`${BASE_URL}/api/quiz`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify(quizData),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message);
+  const data = await apiFetch("/api/quiz", { method: "POST", body: quizData, token });
   return data.data;
 };
 
 export const createQuestion = async ({ quizId, question }, token) => {
-  const res = await fetch(`${BASE_URL}/api/question`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ quizId, question }),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || "خطأ في إضافة السؤال");
+  const data = await apiFetch("/api/question", { method: "POST", body: { quizId, question }, token });
   return data.data;
 };
 
 export const createOptions = async ({ questionId, options }, token) => {
-  const res = await fetch(`${BASE_URL}/api/option`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ questionId, options }),
-  });
-  if (!res.ok) throw new Error("تم إضافة السؤال ولكن فشلت إضافة الاختيارات");
+  await apiFetch("/api/option", { method: "POST", body: { questionId, options }, token });
 };
 
-export const saveQuizResult = async ({ quizId, score }, token) => {
-  const res = await fetch(`${BASE_URL}/api/result`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ quizId, score }),
-  });
-  if (!res.ok) throw new Error("فشل حفظ النتيجة");
+// تسليم الامتحان — السيرفر هو اللي بيصحح
+export const submitQuiz = async ({ quizId, answers }, token) => {
+  const data = await apiFetch("/api/result", { method: "POST", body: { quizId, answers }, token });
+  return data.data;
 };
 
 export const fetchMyResults = async (token) => {
-  const res = await fetch(`${BASE_URL}/api/result/my-results`, {
-    headers: { Authorization: `Bearer ${token}` },
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message);
+  const data = await apiFetch("/api/result/my-results", { token });
   return data.data || [];
 };

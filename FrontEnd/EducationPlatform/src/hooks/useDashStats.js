@@ -1,11 +1,10 @@
-import { useState, useEffect } from "react";
-import { fetchAllUsers } from "../api/auth.api";
-import { fetchCourses } from "../api/courses.api";
-import { fetchAllEnrollments } from "../api/enrollment.api";
+import { useState, useEffect, useCallback } from "react";
+import { fetchDashboardStats } from "../api/dashboard.api";
 import { useAuth } from "./useAuth";
 
 /**
- * useDashStats — جلب إحصائيات لوحة التحكم
+ * useDashStats — إحصائيات لوحة التحكم
+ * كل الأرقام بتيجي من /api/dashboard/stats (أدمن أو معلم)
  */
 export default function useDashStats() {
   const { token } = useAuth();
@@ -16,35 +15,34 @@ export default function useDashStats() {
     pendingOrders: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const [users, courses, enrollments] = await Promise.all([
-          fetchAllUsers(token),
-          fetchCourses(),
-          fetchAllEnrollments(token),
-        ]);
+  const load = useCallback(async () => {
+    if (!token) {
+      setLoading(false);
+      return;
+    }
 
-        const students = users.filter((u) => u.role === "student").length;
-        let pendingOrders = 0;
-        let revenue = 0;
+    try {
+      const data = await fetchDashboardStats(token);
 
-        enrollments.forEach((e) => {
-          if (e.status === "pending") pendingOrders++;
-          if (e.status === "active" && e.Course?.price) revenue += Number(e.Course.price);
-        });
-
-        setStats({ students, courses: courses.length, revenue, pendingOrders });
-      } catch (err) {
-        console.error("useDashStats:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+      setStats({
+        students: data?.counts?.students || 0,
+        courses: data?.counts?.courses || 0,
+        revenue: data?.counts?.revenue || 0,
+        pendingOrders: data?.counts?.pending || 0,
+      });
+      setError("");
+    } catch (err) {
+      setError(err.message || "تعذر تحميل الإحصائيات");
+    } finally {
+      setLoading(false);
+    }
   }, [token]);
 
-  return { stats, loading };
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  return { stats, loading, error };
 }

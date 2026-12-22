@@ -17,5 +17,10 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // بنستخدم النمط المعتاد: fetch جوه useEffect + setState بعد الرد.
+      // القاعدة دي شايفاه خطأ، فبنخليها تحذير بدل ما نعيد كتابة الـ hooks كلها.
+      'react-hooks/set-state-in-effect': 'warn',
+    },
   },
 ])

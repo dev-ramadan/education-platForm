@@ -1,59 +1,77 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import { fetchCourseById, fetchInstructor } from "../api/courses.api";
-import { fetchCourseEnrollment } from "../api/enrollment.api";
+import { fetchCourseById, fetchCourseContent, fetchInstructor } from "../api/courses.api";
+import { fetchMyEnrollments, fetchCourseEnrollment } from "../api/enrollment.api";
 import { useAuth } from "./useAuth";
 
 /**
- * useCourseDetails — جلب بيانات الكورس والمحاضر وحالة الاشتراك
+ * useCourseDetails — بيانات الكورس + المحاضر + حالة الاشتراك + المحتوى
+ * المحتوى (الفيديوهات والأسئلة) بييجي من السيرفر للمشتركين بس
  */
 export default function useCourseDetails() {
   const { id } = useParams();
   const { token } = useAuth();
 
   const [course, setCourse] = useState(null);
+  const [content, setContent] = useState(null);
   const [instructor, setInstructor] = useState(null);
+  const [enrollmentStatus, setEnrollmentStatus] = useState(false);
+  const [enrollmentData, setEnrollmentData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [isEnrolled, setIsEnrolled] = useState(false);
-  const [enrollmentData, setEnrollmentData] = useState(null);
 
-  const getCourseDetails = async () => {
+  const load = useCallback(async () => {
     try {
-      setLoading(true);
       const courseData = await fetchCourseById(id);
       setCourse(courseData);
-      const instructorData = await fetchInstructor(courseData.instructorId);
-      setInstructor(instructorData);
+      setError(null);
+
+      if (courseData?.instructorId) {
+        const instructorData = await fetchInstructor(courseData.instructorId).catch(() => null);
+        setInstructor(instructorData);
+      }
+
+      if (!token) {
+        setEnrollmentStatus(false);
+        return;
+      }
+
+      const enrollments = await fetchMyEnrollments(token).catch(() => []);
+      const mine = enrollments.find((item) => Number(item.courseId) === Number(id));
+      setEnrollmentStatus(mine ? mine.status : false);
+
+      if (mine?.status === "active") {
+        const [contentData, fullEnrollment] = await Promise.all([
+          fetchCourseContent(id, token),
+          fetchCourseEnrollment(id, token).catch(() => []),
+        ]);
+        setContent(contentData);
+        setEnrollmentData(fullEnrollment[0] || null);
+      }
     } catch (err) {
       setError(err.message || "حدث خطأ في تحميل الكورس");
     } finally {
       setLoading(false);
     }
-  };
-
-  const checkEnrollment = async () => {
-    if (!token) return;
-    try {
-      const data = await fetchCourseEnrollment(course.id, token);
-      if (data.length > 0) {
-        setIsEnrolled(data[0].status);
-        setEnrollmentData(data[0]);
-      } else {
-        setIsEnrolled(false);
-      }
-    } catch (err) {
-      console.error("checkEnrollment:", err);
-    }
-  };
+  }, [id, token]);
 
   useEffect(() => {
-    if (id) getCourseDetails();
-  }, [id]);
+    if (id) load();
+  }, [id, load]);
 
-  useEffect(() => {
-    if (course?.id) checkEnrollment();
-  }, [course]);
+  const reload = async () => {
+    setLoading(true);
+    await load();
+  };
 
-  return { course, instructor, loading, error, isEnrolled, enrollmentData };
+  return {
+    course,
+    content,
+    instructor,
+    enrollmentStatus,
+    enrollmentData,
+    loading,
+    error,
+    reload,
+  };
 }

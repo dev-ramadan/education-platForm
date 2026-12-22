@@ -2,10 +2,10 @@ import { Link } from "react-router-dom";
 
 export default function About() {
   const stats = [
-    { number: "+10,000", label: "طالب نشط", icon: "👨‍🎓" },
-    { number: "+50", label: "كورس تخصصي", icon: "📚" },
-    { number: "99%", label: "نسبة رضا الطلاب", icon: "⭐" },
-    { number: "24/7", label: "دعم ومتابعة مستمرة", icon: "💬" },
+    { number: "3", label: "أدوار مستخدمين", icon: "👥" },
+    { number: "100%", label: "تصحيح على السيرفر", icon: "✅" },
+    { number: "2", label: "لوحات تحكم", icon: "📊" },
+    { number: "24/7", label: "متاحة على النت", icon: "🌐" },
   ];
 
   const values = [
@@ -44,7 +44,7 @@ export default function About() {
           </span>
         </h1>
         <p className="text-slate-500 text-lg md:text-xl max-w-2xl mx-auto leading-relaxed">
-          منصة تعليمية متكاملة تهدف لتقديم أفضل الكورسات التفاعلية بطرق علمية مبسطة، تساعد الطلاب والمحترفين على التفوق والنجاح العملي.
+          منصة تعليمية كاملة: تسجيل بأدوار، اشتراكات بمراجعة، دروس فيديو، امتحانات بتصحيح تلقائي، ومتابعة تقدم — ولوحة تحكم للمعلم.
         </p>
       </div>
 
@@ -72,7 +72,7 @@ export default function About() {
               <div className="text-4xl mb-6">👁️</div>
               <h2 className="text-3xl font-black mb-4">رؤيتنا</h2>
               <p className="text-blue-50/90 text-lg leading-relaxed mb-6">
-                أن نكون المنصة التعليمية الرائدة والأولى في الشرق الأوسط التي تقدم تجربة تفاعلية متطورة وسهلة المنال لكل طالب علم، لتمكينه من مواكبة العصر الرقمي الحديث والتميز الدراسي.
+                إننا نبني تجربة تعليمية واضحة: الطالب يعرف هو فين في الكورس، والمحاضر يقدر يضيف محتواه ويتابع طلابه من مكان واحد.
               </p>
             </div>
             <div className="border-t border-white/20 pt-6 mt-6 flex justify-between items-center text-sm font-bold text-blue-100">
@@ -121,7 +121,7 @@ export default function About() {
         <div className="bg-white/80 backdrop-blur-md p-10 md:p-16 rounded-3xl border border-slate-100 shadow-lg">
           <h2 className="text-3xl font-black text-slate-800 mb-4">هل أنت جاهز لبدء مغامرتك التعليمية؟</h2>
           <p className="text-slate-500 mb-8 max-w-lg mx-auto text-base">
-            انضم الآن إلى آلاف الطلاب الذين غيروا مسار حياتهم الدراسي والمهني للأفضل من خلال منصتنا.
+            اعمل حساب طالب وابدأ أول كورس، أو سجل كمحاضر وأضف محتواك الخاص.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link

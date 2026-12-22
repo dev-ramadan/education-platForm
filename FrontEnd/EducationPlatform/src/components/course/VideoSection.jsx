@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import ReactPlayer from "react-player";
 import VideoPlayer from "../user/VideoPlayer";
 
@@ -6,12 +6,8 @@ import VideoPlayer from "../user/VideoPlayer";
  * VideoSection — قسم عرض الدرس (فيديو + تفاصيل + التقدم التلقائي)
  */
 export default function VideoSection({ lesson, course, completedLessons, onMarkComplete, onUpdateProgress }) {
+  // الكومبوننت بيتعملها remount لكل درس (key)، فالحالة دي بتبدأ من الصفر
   const [hasTriggeredComplete, setHasTriggeredComplete] = useState(false);
-
-  // إعادة ضبط حالة التفعيل عند تغيير الدرس لتجنب تكرار استدعاءات API
-  useEffect(() => {
-    setHasTriggeredComplete(false);
-  }, [lesson.id]);
 
   const handleMarkComplete = () => {
     if (!completedLessons.includes(lesson.id) && !hasTriggeredComplete) {

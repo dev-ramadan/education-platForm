@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import useCourses from "../hooks/Course";
+import useCourses from "../hooks/useCourses";
 
 export default function Course() {
   const { courses, loading } = useCourses();

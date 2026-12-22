@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { fetchCourses, createCourse } from "../api/courses.api";
 import { useAuth } from "./useAuth";
 
@@ -7,12 +7,11 @@ import { useAuth } from "./useAuth";
  */
 export default function useCourses() {
   const [courses, setCourses] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const { token } = useAuth();
 
-  const loadCourses = async () => {
+  const loadCourses = useCallback(async () => {
     try {
-      setLoading(true);
       const data = await fetchCourses();
       setCourses(data);
     } catch (err) {
@@ -20,7 +19,7 @@ export default function useCourses() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const addCourse = async (form) => {
     try {
@@ -34,7 +33,7 @@ export default function useCourses() {
 
   useEffect(() => {
     loadCourses();
-  }, []);
+  }, [loadCourses]);
 
   return { courses, loading, fetchCourses: loadCourses, addCourse };
 }

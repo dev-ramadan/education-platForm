@@ -1,23 +1,27 @@
-import { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const storedUser = localStorage.getItem("user");
-    setIsLoggedIn(!!token);
-    if (storedUser) {
-      try {
-        setUser(JSON.parse(storedUser));
-      } catch (e) {
-        console.error("Error parsing stored user:", e);
-      }
+  const [user, setUser] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("user") || "null");
+    } catch {
+      return null;
     }
-  }, []);
+  });
+  const navigate = useNavigate();
+
+  const isLoggedIn = Boolean(localStorage.getItem("token") && user);
+  const isStaff = user?.role === "admin" || user?.role === "instructor";
+
+  const logout = () => {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    setUser(null);
+    setOpen(false);
+    navigate("/");
+  };
 
   const links = [
     { name: "الرئيسية", path: "/" },
@@ -28,9 +32,7 @@ export default function Navbar() {
   return (
     <nav className="bg-white/80 backdrop-blur-md shadow-sm fixed w-full top-0 z-[100]" dir="rtl">
       <div className="max-w-6xl mx-auto px-4">
-        
         <div className="flex justify-between items-center h-20">
-          
           {/* Logo */}
           <Link to="/" className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
             EDU<span className="text-slate-800">PLATFORM</span>
@@ -47,17 +49,29 @@ export default function Navbar() {
                 {link.name}
               </Link>
             ))}
-            
+
             {isLoggedIn ? (
-              <div className="flex items-center gap-4">
-                {(user?.role === "admin" || user?.role === "instructor") && (
-                  <Link to="/dashboard" className="text-indigo-600 font-black flex items-center gap-2 hover:bg-indigo-50 px-4 py-2 rounded-xl transition-all">
+              <div className="flex items-center gap-2">
+                {isStaff && (
+                  <Link
+                    to="/dashboard"
+                    className="text-indigo-600 font-black flex items-center gap-2 hover:bg-indigo-50 px-4 py-2 rounded-xl transition-all"
+                  >
                     <span>📊</span> لوحة التحكم
                   </Link>
                 )}
-                <Link to="/profile" className="text-blue-600 font-black flex items-center gap-2 hover:bg-blue-50 px-4 py-2 rounded-xl transition-all">
-                  <span>👤</span> ملفي الشخصي
+                <Link
+                  to="/profile"
+                  className="text-blue-600 font-black flex items-center gap-2 hover:bg-blue-50 px-4 py-2 rounded-xl transition-all"
+                >
+                  <span>👤</span> {user?.name?.split(" ")[0] || "ملفي"}
                 </Link>
+                <button
+                  onClick={logout}
+                  className="text-slate-500 font-bold hover:text-red-600 hover:bg-red-50 px-4 py-2 rounded-xl transition-all"
+                >
+                  خروج
+                </button>
               </div>
             ) : (
               <Link to="/login" className="text-slate-600 font-bold hover:text-blue-600 transition-colors">
@@ -68,14 +82,17 @@ export default function Navbar() {
 
           {/* Button */}
           <div className="hidden md:block">
-            <Link to={isLoggedIn ? "/courses" : "/register"} className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-2.5 rounded-xl font-bold hover:shadow-lg hover:scale-105 transition-all inline-block">
+            <Link
+              to={isLoggedIn ? "/courses" : "/register"}
+              className="bg-gradient-to-r from-blue-600 to-indigo-600 text-white px-6 py-2.5 rounded-xl font-bold hover:shadow-lg hover:scale-105 transition-all inline-block"
+            >
               {isLoggedIn ? "تعلم الآن" : "ابدأ الآن"}
             </Link>
           </div>
 
           {/* Mobile Button */}
           <div className="md:hidden">
-            <button onClick={() => setOpen(!open)} className="text-slate-600 focus:outline-none">
+            <button onClick={() => setOpen(!open)} className="text-slate-600 focus:outline-none" title="القائمة">
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 {open ? (
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
@@ -102,10 +119,10 @@ export default function Navbar() {
                 {link.name}
               </Link>
             ))}
-            
+
             {isLoggedIn && (
               <>
-                {(user?.role === "admin" || user?.role === "instructor") && (
+                {isStaff && (
                   <Link to="/dashboard" onClick={() => setOpen(false)} className="text-indigo-600 font-bold flex items-center gap-2">
                     <span>📊</span> لوحة التحكم
                   </Link>
@@ -113,6 +130,9 @@ export default function Navbar() {
                 <Link to="/profile" onClick={() => setOpen(false)} className="text-blue-600 font-bold flex items-center gap-2">
                   <span>👤</span> ملفي الشخصي
                 </Link>
+                <button onClick={logout} className="text-red-600 font-bold text-right">
+                  تسجيل الخروج
+                </button>
               </>
             )}
 
@@ -122,7 +142,11 @@ export default function Navbar() {
               </Link>
             )}
 
-            <Link to={isLoggedIn ? "/courses" : "/register"} onClick={() => setOpen(false)} className="bg-blue-600 text-white px-4 py-3 rounded-xl font-bold text-center">
+            <Link
+              to={isLoggedIn ? "/courses" : "/register"}
+              onClick={() => setOpen(false)}
+              className="bg-blue-600 text-white px-4 py-3 rounded-xl font-bold text-center"
+            >
               {isLoggedIn ? "تعلم الآن" : "ابدأ الآن"}
             </Link>
           </div>

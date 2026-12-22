@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Modal from "../common/Modal";
 import { createEnrollment } from "../../api/enrollment.api";
 import { useAuth } from "../../hooks/useAuth";
@@ -7,29 +8,34 @@ import { toast } from "react-hot-toast";
 /**
  * SubscribeModal — مودال الاشتراك في الكورس
  */
-export default function SubscribeModal({ isOpen, onClose, course }) {
+export default function SubscribeModal({ isOpen, onClose, course, onSubscribed }) {
   const { token } = useAuth();
+  const navigate = useNavigate();
   const [phone, setPhone] = useState("");
   const [btnLoading, setBtnLoading] = useState(false);
 
   const handleSubscribe = async () => {
+    if (!token) {
+      toast.error("سجل الدخول الأول عشان تقدر تشترك");
+      onClose();
+      navigate("/login");
+      return;
+    }
+
     if (!phone) return toast.error("الرجاء إدخال رقم الهاتف");
-    
-    // التحقق من أن رقم الهاتف مصري صحيح ومكون من 11 رقماً ويبدأ بـ 01
+
     const phoneRegex = /^01[0125][0-9]{8}$/;
     if (!phoneRegex.test(phone)) {
-      return toast.error("يرجى إدخال رقم هاتف مصري صحيح مكون من 11 رقم ويبدأ بـ 01 (مثال: 01012345678)");
+      return toast.error("ادخل رقم مصري صحيح من 11 رقم يبدأ بـ 01 (مثال: 01012345678)");
     }
 
     try {
       setBtnLoading(true);
       await createEnrollment({ phone, courseId: course.id }, token);
-      toast.success("تم إرسال طلب الاشتراك بنجاح ✅");
-      setTimeout(() => {
-        onClose();
-        setPhone("");
-        window.location.reload();
-      }, 1500);
+      toast.success("تم إرسال طلب الاشتراك ✅ هيتراجع ويتقبل قريب");
+      onClose();
+      setPhone("");
+      onSubscribed?.();
     } catch (err) {
       toast.error(err.message || "حصل خطأ");
     } finally {
@@ -45,7 +51,7 @@ export default function SubscribeModal({ isOpen, onClose, course }) {
         </div>
         <h2 className="text-2xl font-bold text-slate-800 mb-2">تأكيد الاشتراك</h2>
         <p className="text-slate-500 mb-6 text-sm">
-          يرجى إدخال رقم الهاتف المسجل لدينا لتأكيد دفع مبلغ {course?.price} ج.م
+          اكتب رقم الهاتف اللي هيتم التواصل عليه بخصوص دفع {course?.price} ج.م
         </p>
         <input
           type="text"
