@@ -1,30 +1,47 @@
 import jwt from "jsonwebtoken";
+import User from "../db/models/User.js";
 
-// ✅ 1. التحقق من التوكن: بيحط بيانات المستخدم في req.user
-export const auth = (req, res, next) => {
+// ✅ 1. التحقق من التوكن
+// التوكن بيثبت مين المستخدم، لكن الدور بنقراه من الداتابيز في كل طلب،
+// فلو دور حد اتغير أو الحساب اتقفل التأثير فوري مش بعد 7 أيام.
+export const auth = async (req, res, next) => {
   const header = req.headers.authorization || "";
   const [scheme, token] = header.split(" ");
 
   if (scheme !== "Bearer" || !token) {
-    return res.status(401).json({
-      success: false,
-      message: "يجب تسجيل الدخول أولاً",
-    });
+    return res.status(401).json({ success: false, message: "يجب تسجيل الدخول أولاً" });
   }
 
+  let decoded;
   try {
-    req.user = jwt.verify(token, process.env.JWT_SECRET);
-    next();
+    decoded = jwt.verify(token, process.env.JWT_SECRET);
   } catch {
     return res.status(401).json({
       success: false,
       message: "الجلسة منتهية أو غير صالحة، سجل الدخول من جديد",
     });
   }
+
+  try {
+    const user = await User.findByPk(decoded.id, {
+      attributes: ["id", "name", "email", "role"],
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "الحساب غير موجود، سجل الدخول من جديد",
+      });
+    }
+
+    req.user = { id: user.id, name: user.name, email: user.email, role: user.role };
+    next();
+  } catch (error) {
+    next(error);
+  }
 };
 
 // ✅ 2. التحقق من الدور: بيشتغل بعد auth
-// مثال: authorize("admin") أو authorize("admin", "instructor")
 export const authorize =
   (...roles) =>
   (req, res, next) => {

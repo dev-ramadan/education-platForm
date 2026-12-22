@@ -2,6 +2,8 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import bootstrap from "./src/app.js";
+import { securityHeaders } from "./src/middleware/securityHeaders.js";
+import { rateLimit } from "./src/middleware/rateLimit.js";
 
 // ✅ التأكد من متغيرات البيئة الأساسية قبل ما السيرفر يشتغل
 const requiredEnv = ["DATABASE_URL", "JWT_SECRET"];
@@ -15,15 +17,32 @@ if (missingEnv.length > 0) {
 const app = express();
 
 // ✅ الأصول المسموح لها (تقدر تضيف عليها من CORS_ORIGINS)
+// الأصول المسموحة: الفرونت على Vercel + نفس دومين الـ API.
+// localhost بيتضاف في التطوير بس.
+const defaultOrigins = [
+  "https://edu-plat-form.vercel.app",
+  "https://education-platform-sable-zeta.vercel.app",
+];
+
+if (process.env.NODE_ENV !== "production") {
+  defaultOrigins.push("http://localhost:5173", "http://localhost:4173");
+}
+
 const allowedOrigins = (
-  process.env.CORS_ORIGINS ||
-  "https://edu-plat-form.vercel.app,http://localhost:5173,http://localhost:4173"
+  process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",").join(",") : defaultOrigins.join(",")
 )
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// هيدرز أمان على كل الردود
+app.use(securityHeaders);
+
+// حد عام لكل الـ API، وحد أضيق على الدخول والتسجيل في الراوتر
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 300, keyBy: "ip" }));
 
 app.use(
   cors({

@@ -1,5 +1,5 @@
-// ✅ حماية بسيطة من تكرار المحاولات (مثلاً محاولات الدخول)
-// في الذاكرة، مناسب لمشروع واحد على سيرفر واحد
+// ✅ حماية بسيطة من تكرار المحاولات
+// keyBy: "route" (افتراضي) بيحسب لكل مسار لوحده، و "ip" بيحسب لكل IP
 
 const hits = new Map();
 
@@ -11,9 +11,9 @@ const cleanup = setInterval(() => {
 }, 60 * 1000);
 cleanup.unref?.();
 
-export const rateLimit = ({ windowMs = 10 * 60 * 1000, max = 10 } = {}) => {
+export const rateLimit = ({ windowMs = 10 * 60 * 1000, max = 10, keyBy = "route" } = {}) => {
   return (req, res, next) => {
-    const key = `${req.ip}:${req.baseUrl}${req.path}`;
+    const key = keyBy === "ip" ? `ip:${req.ip}` : `${req.ip}:${req.baseUrl}${req.path}`;
     const now = Date.now();
 
     const entry = hits.get(key) || { count: 0, resetAt: now + windowMs };
@@ -27,6 +27,7 @@ export const rateLimit = ({ windowMs = 10 * 60 * 1000, max = 10 } = {}) => {
     hits.set(key, entry);
 
     if (entry.count > max) {
+      res.setHeader("Retry-After", Math.ceil((entry.resetAt - now) / 1000));
       return res.status(429).json({
         success: false,
         message: "محاولات كثيرة، جرب تاني بعد شوية",
