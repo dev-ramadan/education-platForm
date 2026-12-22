@@ -1,33 +1,43 @@
-
 import jwt from "jsonwebtoken";
 
-export const auth = async (req, res, next) => {
-    try {
-        const authHeader = req.headers.authorization;
+// ✅ 1. التحقق من التوكن: بيحط بيانات المستخدم في req.user
+export const auth = (req, res, next) => {
+  const header = req.headers.authorization || "";
+  const [scheme, token] = header.split(" ");
 
-        if (!authHeader) {
-            return res.status(401).json({
-                message: "يجب التسجيل أولاً (JWT)"
-            });
-        }
+  if (scheme !== "Bearer" || !token) {
+    return res.status(401).json({
+      success: false,
+      message: "يجب تسجيل الدخول أولاً",
+    });
+  }
 
-        const token = authHeader.split(" ")[1];
-
-        if (!token) {
-            return res.status(401).json({
-                message: "توكن غير موجود"
-            });
-        }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || "secret");
-
-        req.user = decoded;
-
-        next();
-
-    } catch (error) {
-        return res.status(401).json({
-            message: "توكن غير صالح أو منتهي"
-        });
-    }
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    next();
+  } catch {
+    return res.status(401).json({
+      success: false,
+      message: "الجلسة منتهية أو غير صالحة، سجل الدخول من جديد",
+    });
+  }
 };
+
+// ✅ 2. التحقق من الدور: بيشتغل بعد auth
+// مثال: authorize("admin") أو authorize("admin", "instructor")
+export const authorize =
+  (...roles) =>
+  (req, res, next) => {
+    if (!req.user) {
+      return res.status(401).json({ success: false, message: "يجب تسجيل الدخول أولاً" });
+    }
+
+    if (!roles.includes(req.user.role)) {
+      return res.status(403).json({
+        success: false,
+        message: "ليس لديك صلاحية لهذا الإجراء",
+      });
+    }
+
+    next();
+  };

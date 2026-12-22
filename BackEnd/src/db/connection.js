@@ -1,21 +1,20 @@
 import { Sequelize } from "sequelize";
-import dotenv from "dotenv";
+import "dotenv/config";
 import pg from "pg";
 
-dotenv.config();
+// ✅ SSL بيتفعل تلقائياً في الإنتاج، وممكن تتحكم فيه بـ DB_SSL
+const useSsl =
+  process.env.DB_SSL === "true" ||
+  (process.env.NODE_ENV === "production" && process.env.DB_SSL !== "false");
 
-// ✅ استخدام connection string بدل (DB_NAME / USER / PASS)
 export const sequelize = new Sequelize(process.env.DATABASE_URL, {
   dialect: "postgres",
   dialectModule: pg,
   protocol: "postgres",
   logging: false,
-  dialectOptions: {
-    ssl: {
-      require: true,
-      rejectUnauthorized: false,
-    },
-  },
+  ...(useSsl
+    ? { dialectOptions: { ssl: { require: true, rejectUnauthorized: false } } }
+    : {}),
 });
 
 // ✅ اتصال بالداتا بيز
@@ -24,16 +23,23 @@ export const connectionDB = async () => {
     await sequelize.authenticate();
     console.log("Database connected ✅");
   } catch (error) {
-    console.log("DB connection error ❌", error.message);
+    console.error("DB connection error ❌", error.message);
+    throw error;
   }
 };
 
-// ✅ إنشاء الجداول
+// ✅ إنشاء الجداول — في التطوير بس
+// في الإنتاج بنستخدم migrations، مش sync({ alter: true })
 export const syncModels = async () => {
+  if (process.env.NODE_ENV === "production" && process.env.DB_SYNC !== "true") {
+    console.log("ℹ️ sync skipped (production)");
+    return;
+  }
+
   try {
-    await sequelize.sync({ alter: true }); // تقدر تشيل alter بعد كده
+    await sequelize.sync({ alter: true });
     console.log("Models synced ✅");
   } catch (error) {
-    console.log("Sync error ❌", error.message);
+    console.error("Sync error ❌", error.message);
   }
 };

@@ -11,10 +11,11 @@ import { userRouter } from "./routes/user.js";
 import { resultRouter } from "./routes/result.js";
 import { dashboardRouter } from "./routes/dashboard.js";
 
-import { errorHandel } from "./utils/errorHandeler.js";
+import { errorHandel, notFound } from "./utils/errorHandeler.js";
 
 const bootstrap = (app, express) => {
-  connect.connectionDB()
+  connect
+    .connectionDB()
     .then(() => connect.syncModels())
     .catch((error) => console.error("Database connection/sync error:", error));
 
@@ -28,7 +29,10 @@ const bootstrap = (app, express) => {
   app.use("/api", resultRouter);
   app.use("/api", dashboardRouter);
 
-  // ✅ Error handler
+  // 404 لأي مسار غير موجود
+  app.use(notFound);
+
+  // معالج الأخطاء لازم يكون آخر حاجة
   app.use(errorHandel);
 };
 
