@@ -3,14 +3,20 @@ import User from "../db/models/User.js";
 import Course from "../db/models/Course.js";
 import { httpError } from "../utils/errorHandeler.js";
 import { sendPushToUser } from "./push.js";
+import { sendWhatsAppCloud } from "./whatsappCloud.js";
 
 // ✅ إنشاء إشعار لمستخدم واحد
-export const createNotification = async ({ userId, type, title, message, link }) => {
+export const createNotification = async ({ userId, type, title, message, link, phone }) => {
   const notification = await Notification.create({ userId, type, title, message, link });
 
   // إشعار الموبايل (لو المستخدم مفعّله) — فشله مش بيفشل العملية الأساسية
   sendPushToUser(userId, { title, body: message, link }).catch((error) =>
     console.error("Push error:", error.message)
+  );
+
+  // واتساب (لو الإعدادات موجودة) — نفس الفكرة، فشله مش بيفشل الإشعار
+  sendWhatsAppCloud(phone, `${title}\n${message || ""}`).catch((error) =>
+    console.error("WhatsApp Cloud error:", error.message)
   );
 
   return notification;
@@ -40,6 +46,12 @@ export const notifyStaffAboutEnrollment = async ({ course, studentName, enrollme
       body: notification.message,
       link: notification.link,
     }).catch((error) => console.error("Push error:", error.message));
+
+    // رقم الأدمن من البيئة (اختياري) — لو مش موجود بيتجاهل بهدوء
+    sendWhatsAppCloud(
+      process.env.ADMIN_PHONE,
+      `${notification.title}\n${notification.message}`
+    ).catch((error) => console.error("WhatsApp Cloud error:", error.message));
   });
 
   return notifications;
@@ -51,6 +63,7 @@ export const notifyStudentAboutEnrollment = async ({ enrollment, course, status 
 
   return await createNotification({
     userId: enrollment.userId,
+    phone: enrollment.phone,
     type: approved ? "enrollment_approved" : "enrollment_rejected",
     title: approved ? "تم قبول اشتراكك" : "تم رفض طلب اشتراكك",
     message: approved
